@@ -1,0 +1,11 @@
+.omx/
+upstream-windows/
+.build/
+__pycache__/
+*.pyc
+bin/CodexPetLimitRingsMac
+bin/CodexPetLimitRingsMac.app/
+logs/
+settings.json
+.codex-pet-limit-rings-mac.pid
+.codex-pet-limit-rings-mac.install.json

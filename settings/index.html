@@ -1,0 +1,1050 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codex Pet Limit Rings Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1110;
+      --surface: #151815;
+      --surface-2: #1a1f1c;
+      --surface-3: #101410;
+      --text: #f4f1e8;
+      --muted: #a2aaa1;
+      --dim: #687168;
+      --line: #2b302c;
+      --line-soft: rgba(244, 241, 232, 0.075);
+      --accent: #4fc3a1;
+      --accent-deep: #17352d;
+      --danger: #ff4238;
+      --caution: #d9a94b;
+      --shadow: 0 22px 70px -48px rgba(0, 0, 0, 0.86);
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Aptos", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        linear-gradient(rgba(244, 241, 232, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(244, 241, 232, 0.02) 1px, transparent 1px),
+        linear-gradient(135deg, rgba(79, 195, 161, 0.055), transparent 36%),
+        var(--bg);
+      background-size: 38px 38px, 38px 38px, auto, auto;
+      color: var(--text);
+      text-rendering: optimizeLegibility;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.28;
+      background-image: radial-gradient(rgba(244, 241, 232, 0.14) 0.6px, transparent 0.6px);
+      background-size: 3px 3px;
+    }
+    main {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 24px 0 36px;
+    }
+    header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 10px 0 22px;
+    }
+    .kicker,
+    .preview-label {
+      margin: 0 0 9px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0 0 8px;
+      max-width: 780px;
+      font-size: clamp(28px, 3.7vw, 46px);
+      font-weight: 740;
+      letter-spacing: 0;
+      line-height: 1.02;
+    }
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 13px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      min-width: 208px;
+      min-height: 38px;
+      padding: 9px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      background: rgba(21, 24, 21, 0.86);
+      box-shadow: inset 0 1px 0 rgba(244, 241, 232, 0.05);
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .status::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(79, 195, 161, 0.11);
+    }
+    .status[data-state="loading"]::before,
+    .status[data-state="saving"]::before {
+      animation: breathe 1.2s ease-in-out infinite;
+    }
+    .status[data-state="saved"]::before,
+    .status[data-state="ready"]::before,
+    .status[data-state="defaultsLoaded"]::before {
+      background: var(--accent);
+    }
+    .status[data-state="error"]::before,
+    .status[data-state="serverUnavailable"]::before {
+      background: var(--danger);
+      box-shadow: 0 0 0 4px rgba(255, 66, 56, 0.12);
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 374px;
+      gap: 18px;
+      align-items: start;
+    }
+    .controls {
+      display: grid;
+      gap: 14px;
+      min-width: 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    section {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg, rgba(244, 241, 232, 0.035), transparent 82px),
+        rgba(21, 24, 21, 0.92);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(244, 241, 232, 0.045);
+      overflow: hidden;
+      padding: 16px;
+    }
+    h2 {
+      margin: 0 0 13px;
+      color: #fff9ed;
+      font-size: 14px;
+      font-weight: 720;
+      letter-spacing: 0;
+      line-height: 1.2;
+    }
+    .field {
+      display: grid;
+      grid-template-columns: minmax(112px, 0.62fr) minmax(112px, 1fr) 64px;
+      gap: 11px;
+      align-items: center;
+      min-height: 42px;
+      border-top: 1px solid var(--line-soft);
+    }
+    .field:first-of-type { border-top: 0; }
+    label {
+      color: #e4e9dd;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+    input[type="color"] {
+      inline-size: 100%;
+      block-size: 30px;
+      border: 1px solid rgba(244, 241, 232, 0.13);
+      border-radius: 6px;
+      padding: 2px;
+      background: var(--surface-3);
+      cursor: pointer;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    label.switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      color: inherit;
+      font-size: 0;
+      line-height: 0;
+    }
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      inline-size: 1px;
+      block-size: 1px;
+    }
+    .switch span {
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface-3);
+      cursor: pointer;
+      transition: background 160ms ease, border-color 160ms ease;
+    }
+    .switch span::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 160ms ease, background 160ms ease;
+    }
+    .switch input:checked + span {
+      border-color: rgba(79, 195, 161, 0.72);
+      background: rgba(79, 195, 161, 0.22);
+    }
+    .switch input:checked + span::after {
+      transform: translateX(22px);
+      background: var(--accent);
+    }
+    select,
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface-3);
+      color: var(--text);
+      padding: 5px 10px;
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    }
+    select:focus-visible,
+    input:focus-visible,
+    button:focus-visible {
+      border-color: rgba(79, 195, 161, 0.72);
+      box-shadow: 0 0 0 3px rgba(79, 195, 161, 0.12);
+      outline: none;
+    }
+    output {
+      color: var(--muted);
+      font-family: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    .actions {
+      grid-column: 2;
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(21, 24, 21, 0.92);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(244, 241, 232, 0.045);
+    }
+    button {
+      min-height: 36px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 0 13px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+    button.primary {
+      border-color: rgba(79, 195, 161, 0.72);
+      background: linear-gradient(180deg, rgba(79, 195, 161, 0.24), rgba(23, 53, 45, 0.92));
+      color: #f4fff9;
+    }
+    button:hover {
+      border-color: rgba(79, 195, 161, 0.88);
+      background: #1e2721;
+    }
+    button:active { transform: translateY(1px) scale(0.99); }
+    .preview-panel {
+      position: sticky;
+      top: 18px;
+      display: grid;
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg, rgba(79, 195, 161, 0.055), transparent 130px),
+        rgba(21, 24, 21, 0.94);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(244, 241, 232, 0.055);
+    }
+    .preview-panel h2 {
+      margin-bottom: 8px;
+      font-size: 19px;
+    }
+    .preview-label { margin-bottom: 8px; }
+    .preview-copy p { max-width: 34ch; }
+    .preview-shell {
+      display: grid;
+      place-items: center;
+    }
+    .preview {
+      position: relative;
+      width: min(100%, 220px);
+      aspect-ratio: 1;
+      border-radius: var(--radius);
+      background:
+        linear-gradient(rgba(244, 241, 232, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(244, 241, 232, 0.035) 1px, transparent 1px),
+        linear-gradient(145deg, rgba(79, 195, 161, 0.12), transparent 58%),
+        #0e120f;
+      background-size: 22px 22px, 22px 22px, auto, auto;
+      border: 1px solid var(--line);
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(244, 241, 232, 0.055);
+    }
+    .preview::before,
+    .preview::after {
+      content: "";
+      position: absolute;
+      inset: 50% auto auto 0;
+      width: 100%;
+      height: 1px;
+      background: rgba(244, 241, 232, 0.06);
+      pointer-events: none;
+    }
+    .preview::after {
+      inset: 0 auto auto 50%;
+      width: 1px;
+      height: 100%;
+    }
+    .preview-gauge {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-18deg);
+      pointer-events: none;
+    }
+    .gauge-track,
+    .gauge-ring {
+      fill: none;
+      transform-box: fill-box;
+      transform-origin: center;
+      vector-effect: non-scaling-stroke;
+    }
+    .gauge-track {
+      stroke-linecap: round;
+    }
+    .gauge-ring {
+      stroke-linecap: round;
+      transition: stroke 120ms ease, stroke-opacity 120ms ease, stroke-dasharray 120ms ease;
+    }
+    .hover-range {
+      fill: none;
+      stroke: rgba(244, 241, 232, 0.24);
+      stroke-width: 1.5px;
+      stroke-dasharray: 4 5;
+      transition: r 160ms ease, opacity 160ms ease;
+    }
+    .pet {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 78px;
+      height: 78px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(244, 241, 232, 0.16);
+      border-radius: 7px;
+      background:
+        linear-gradient(145deg, rgba(244, 241, 232, 0.1), transparent 42%),
+        #151915;
+      box-shadow: 0 16px 34px -26px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(244, 241, 232, 0.08);
+      color: #f5f3e8;
+      font-family: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+    }
+    .tooltip {
+      position: absolute;
+      left: 112px;
+      top: 74px;
+      width: 98px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 13px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      border: 1px solid rgba(244, 241, 232, 0.1);
+      box-shadow: 0 10px 30px -22px rgba(0, 0, 0, 0.9);
+      font-variant-numeric: tabular-nums;
+    }
+    .tooltip.inner {
+      left: 112px;
+      top: 122px;
+    }
+    .path-row {
+      display: grid;
+      gap: 7px;
+    }
+    .path-label {
+      color: var(--dim);
+      font-size: 11px;
+      font-weight: 720;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .path {
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface-3);
+      color: var(--muted);
+      font-family: "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    @keyframes breathe {
+      0%, 100% { opacity: 0.55; transform: scale(0.86); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 1ms !important;
+      }
+    }
+    @media (max-width: 760px) {
+      main {
+        width: min(100% - 24px, 560px);
+        padding-top: 14px;
+      }
+      header { grid-template-columns: 1fr; gap: 14px; }
+      h1 { font-size: 28px; }
+      .workspace { grid-template-columns: 1fr; }
+      .preview-panel {
+        position: static;
+        order: -1;
+      }
+      .grid { grid-template-columns: 1fr; }
+      .status {
+        justify-content: flex-start;
+        width: 100%;
+        text-align: left;
+      }
+      .field {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 11px 0;
+      }
+      output { text-align: left; }
+      .actions {
+        grid-column: auto;
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="kicker" data-i18n="appKicker">Local Companion Surface</div>
+        <h1 data-i18n="title">Codex Pet Limit Rings Settings</h1>
+        <p data-i18n="subtitle">Customize ring colors, opacity, hover behavior, and hover text size. Changes are saved to settings.json and picked up by the running helper.</p>
+      </div>
+      <div class="status" id="status" data-i18n="loading">Loading...</div>
+    </header>
+
+    <div class="workspace">
+      <div class="controls">
+        <section>
+          <h2 data-i18n="sectionGeneral">General</h2>
+          <div class="field">
+            <label for="language" data-i18n="language">Language</label>
+            <select id="language" data-path="language">
+              <option value="auto" data-i18n="languageAuto">Auto</option>
+              <option value="ko" data-i18n="languageKo">Korean</option>
+              <option value="en" data-i18n="languageEn">English</option>
+              <option value="ja" data-i18n="languageJa">Japanese</option>
+              <option value="zh" data-i18n="languageZh">Chinese</option>
+            </select>
+            <output></output>
+          </div>
+        </section>
+
+        <div class="grid">
+          <section>
+            <h2 data-i18n="sectionRingColors">Ring Colors</h2>
+            <div class="field"><label for="primary" data-i18n="outer5h">Outer 5h</label><input id="primary" type="color" data-path="colors.primary"><output></output></div>
+            <div class="field"><label for="secondary" data-i18n="innerWeekly">Inner Weekly</label><input id="secondary" type="color" data-path="colors.secondary"><output></output></div>
+            <div class="field"><label for="warning" data-i18n="warning">Warning</label><input id="warning" type="color" data-path="colors.warning"><output></output></div>
+            <div class="field"><label for="caution" data-i18n="caution">Caution</label><input id="caution" type="color" data-path="colors.caution"><output></output></div>
+            <div class="field"><label for="track" data-i18n="track">Track</label><input id="track" type="color" data-path="colors.track"><output></output></div>
+          </section>
+
+          <section>
+            <h2 data-i18n="sectionReadoutColors">Readout Colors</h2>
+            <div class="field"><label for="readoutText" data-i18n="textColor">Text</label><input id="readoutText" type="color" data-path="colors.readoutText"><output></output></div>
+            <div class="field"><label for="outerBg" data-i18n="outerBackground">Outer Background</label><input id="outerBg" type="color" data-path="colors.outerReadoutBackground"><output></output></div>
+            <div class="field"><label for="innerBg" data-i18n="innerBackground">Inner Background</label><input id="innerBg" type="color" data-path="colors.innerReadoutBackground"><output></output></div>
+          </section>
+
+          <section>
+            <h2 data-i18n="sectionOpacity">Opacity</h2>
+            <div class="field"><label for="opPrimary" data-i18n="outer">Outer</label><input id="opPrimary" type="range" min="0" max="1" step="0.01" data-path="opacity.primary"><output></output></div>
+            <div class="field"><label for="opSecondary" data-i18n="inner">Inner</label><input id="opSecondary" type="range" min="0" max="1" step="0.01" data-path="opacity.secondary"><output></output></div>
+            <div class="field"><label for="opWarning" data-i18n="warning">Warning</label><input id="opWarning" type="range" min="0" max="1" step="0.01" data-path="opacity.warning"><output></output></div>
+            <div class="field"><label for="opTrack" data-i18n="track">Track</label><input id="opTrack" type="range" min="0" max="1" step="0.01" data-path="opacity.track"><output></output></div>
+            <div class="field"><label for="opReadout" data-i18n="readoutBackground">Readout Background</label><input id="opReadout" type="range" min="0" max="1" step="0.01" data-path="opacity.readout"><output></output></div>
+            <div class="field"><label for="opReadoutText" data-i18n="readoutTextOpacity">Readout Text</label><input id="opReadoutText" type="range" min="0" max="1" step="0.01" data-path="opacity.readoutText"><output></output></div>
+          </section>
+
+          <section>
+            <h2 data-i18n="sectionText">Text</h2>
+            <div class="field"><label for="fontSize" data-i18n="fontSize">Font Size</label><input id="fontSize" type="range" min="8" max="24" step="0.5" data-path="text.fontSize"><output></output></div>
+            <div class="field"><label for="lineHeight" data-i18n="lineHeight">Line Height</label><input id="lineHeight" type="range" min="10" max="32" step="0.5" data-path="text.lineHeight"><output></output></div>
+          </section>
+
+          <section>
+            <h2 data-i18n="sectionHover">Hover Behavior</h2>
+            <div class="field"><label for="alwaysShowRings" data-i18n="alwaysShowRings">Always show rings</label><label class="switch"><input id="alwaysShowRings" type="checkbox" data-path="behavior.alwaysShowRings"><span></span></label><output></output></div>
+            <div class="field"><label for="ringGap" data-i18n="ringGap">Pet-Ring Distance</label><input id="ringGap" type="range" min="0" max="96" step="1" data-path="layout.ringGap" data-unit="px"><output></output></div>
+            <div class="field"><label for="hoverRange" data-i18n="hoverRange">Ring Range</label><input id="hoverRange" type="range" min="0" max="96" step="1" data-path="behavior.hoverRange" data-unit="px"><output></output></div>
+            <div class="field"><label for="fadeInMs" data-i18n="fadeIn">Fade In</label><input id="fadeInMs" type="range" min="0" max="1000" step="10" data-path="behavior.fadeInMs" data-unit="ms"><output></output></div>
+            <div class="field"><label for="fadeOutMs" data-i18n="fadeOut">Fade Out</label><input id="fadeOutMs" type="range" min="0" max="1000" step="10" data-path="behavior.fadeOutMs" data-unit="ms"><output></output></div>
+          </section>
+        </div>
+      </div>
+
+      <aside class="preview-panel" aria-labelledby="previewTitle">
+        <div class="preview-copy">
+          <div class="preview-label" data-i18n="previewLabel">Live Preview</div>
+          <h2 id="previewTitle" data-i18n="previewTitle">Ring Preview</h2>
+          <p data-i18n="previewDescription">Outer ring maps to the 5h limit. Inner ring maps to the weekly limit. Warning and caution colors appear when remaining usage is low.</p>
+        </div>
+        <div class="preview-shell">
+          <div class="preview" aria-label="Ring preview">
+            <svg class="preview-gauge" viewBox="0 0 220 220" aria-hidden="true">
+              <circle class="gauge-track" id="previewOuterTrack" cx="110" cy="110" r="78"></circle>
+              <circle class="gauge-track" id="previewInnerTrack" cx="110" cy="110" r="62"></circle>
+              <circle class="gauge-ring" id="previewOuter" cx="110" cy="110" r="78"></circle>
+              <circle class="gauge-ring" id="previewInner" cx="110" cy="110" r="62"></circle>
+              <circle class="gauge-ring" id="previewCaution" cx="110" cy="110" r="92"></circle>
+              <circle class="gauge-ring" id="previewWarning" cx="110" cy="110" r="92"></circle>
+              <circle class="hover-range" id="previewHoverRange" cx="110" cy="110" r="92"></circle>
+            </svg>
+            <div class="pet" data-i18n="pet">PET</div>
+            <div class="tooltip" id="previewTip">5h 90% left<br>Reset 22:27</div>
+            <div class="tooltip inner" id="previewInnerTip">Week 64% left<br>Tue 15:24</div>
+          </div>
+        </div>
+        <div class="path-row">
+          <div class="path-label" data-i18n="settingsFile">Settings File</div>
+          <div class="path" id="path">settings.json</div>
+        </div>
+      </aside>
+      <div class="actions">
+        <button id="reload" data-i18n="reload">Reload</button>
+        <button id="reset" data-i18n="resetDefaults">Reset Defaults</button>
+        <button class="primary" id="save" data-i18n="save">Save</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const statusEl = document.getElementById('status');
+    const pathEl = document.getElementById('path');
+    const inputs = Array.from(document.querySelectorAll('[data-path]'));
+    const sessionToken = new URLSearchParams(window.location.search).get('token') || '';
+    let settings = null;
+    let defaults = null;
+    let statusKey = 'loading';
+    let systemLanguage = '';
+
+    const translations = {
+      en: {
+        appKicker: 'Local Companion Surface',
+        title: 'Codex Pet Limit Rings Dashboard',
+        subtitle: 'Tune the menu bar companion rings with a focused dashboard for color, spacing, timing, and readout legibility.',
+        loading: 'Loading...',
+        ready: 'Ready',
+        saving: 'Saving...',
+        saved: 'Saved. Running rings will update automatically.',
+        defaultsLoaded: 'Defaults loaded. Save to apply.',
+        serverUnavailable: 'Settings server is not available.',
+        launchHint: 'Launch this page with the menu bar Dashboard item or bin/macos/settings.sh.',
+        previewLabel: 'Live Preview',
+        previewTitle: 'Ring Preview',
+        previewDescription: 'Ring geometry, readout opacity, and alert colors update here as you edit.',
+        settingsFile: 'Settings File',
+        pet: 'PET',
+        sectionGeneral: 'General',
+        language: 'Language',
+        languageAuto: 'Auto',
+        languageKo: 'Korean',
+        languageEn: 'English',
+        languageJa: 'Japanese',
+        languageZh: 'Chinese',
+        sectionRingColors: 'Ring Colors',
+        outer5h: 'Outer 5h',
+        innerWeekly: 'Inner Weekly',
+        warning: 'Warning',
+        caution: 'Caution',
+        track: 'Track',
+        sectionReadoutColors: 'Readout Colors',
+        textColor: 'Text',
+        outerBackground: 'Outer Background',
+        innerBackground: 'Inner Background',
+        sectionOpacity: 'Opacity',
+        outer: 'Outer',
+        inner: 'Inner',
+        readoutBackground: 'Readout Background',
+        readoutTextOpacity: 'Readout Text',
+        sectionText: 'Text',
+        fontSize: 'Font Size',
+        lineHeight: 'Line Height',
+        sectionHover: 'Hover Behavior',
+        alwaysShowRings: 'Always show rings',
+        on: 'On',
+        off: 'Off',
+        ringGap: 'Pet-Ring Distance',
+        hoverRange: 'Ring Range',
+        fadeIn: 'Fade In',
+        fadeOut: 'Fade Out',
+        reload: 'Reload',
+        resetDefaults: 'Reset Defaults',
+        save: 'Save',
+        previewOuter: '5h 90% left<br>Reset 22:27',
+        previewInner: 'Week 64% left<br>Tue 15:24'
+      },
+      ko: {
+        appKicker: '로컬 설정 화면',
+        title: 'Codex Pet 사용량 링 대시보드',
+        subtitle: '상단 메뉴바 동반 앱의 링 색상, 간격, 타이밍, 사용량 표시를 한 화면에서 조정합니다.',
+        loading: '불러오는 중...',
+        ready: '준비됨',
+        saving: '저장 중...',
+        saved: '저장됨. 실행 중인 링에 자동 반영됩니다.',
+        defaultsLoaded: '기본값을 불러왔습니다. 적용하려면 저장하세요.',
+        serverUnavailable: '설정 서버를 사용할 수 없습니다.',
+        launchHint: '상단 메뉴바의 Dashboard 항목 또는 bin/macos/settings.sh로 이 페이지를 실행하세요.',
+        previewLabel: '실시간 미리보기',
+        previewTitle: '링 프리뷰',
+        previewDescription: '편집하는 값에 맞춰 링 간격, 표시 투명도, 경고 색상이 함께 반영됩니다.',
+        settingsFile: '설정 파일',
+        pet: 'PET',
+        sectionGeneral: '일반',
+        language: '언어',
+        languageAuto: '자동',
+        languageKo: '한국어',
+        languageEn: '영어',
+        languageJa: '일본어',
+        languageZh: '중국어',
+        sectionRingColors: '링 색상',
+        outer5h: '바깥 5h',
+        innerWeekly: '안쪽 주간',
+        warning: '위험',
+        caution: '주의',
+        track: '트랙',
+        sectionReadoutColors: '사용량 표시 색상',
+        textColor: '글자',
+        outerBackground: '바깥 배경',
+        innerBackground: '안쪽 배경',
+        sectionOpacity: '투명도',
+        outer: '바깥',
+        inner: '안쪽',
+        readoutBackground: '사용량 표시 배경',
+        readoutTextOpacity: '사용량 표시 글자',
+        sectionText: '텍스트',
+        fontSize: '글자 크기',
+        lineHeight: '줄 높이',
+        sectionHover: '호버 동작',
+        alwaysShowRings: '링 항상 표시',
+        on: '켜짐',
+        off: '꺼짐',
+        ringGap: 'Pet-Ring 거리',
+        hoverRange: '링 유지 범위',
+        fadeIn: '페이드 인',
+        fadeOut: '페이드 아웃',
+        reload: '다시 불러오기',
+        resetDefaults: '기본값 복원',
+        save: '저장',
+        previewOuter: '5h 90% 남음<br>재설정 22:27',
+        previewInner: '주간 64% 남음<br>화 15:24'
+      },
+      ja: {
+        appKicker: 'ローカル設定画面',
+        title: 'Codex Pet 使用量リングダッシュボード',
+        subtitle: '色、間隔、タイミング、使用量表示を一つの画面で細かく調整します。',
+        loading: '読み込み中...',
+        ready: '準備完了',
+        saving: '保存中...',
+        saved: '保存しました。実行中のリングへ自動的に反映されます。',
+        defaultsLoaded: '既定値を読み込みました。適用するには保存してください。',
+        serverUnavailable: '設定サーバーを利用できません。',
+        launchHint: 'メニューバーの Dashboard または bin/macos/settings.sh でこのページを開いてください。',
+        previewLabel: 'ライブプレビュー',
+        previewTitle: 'リングプレビュー',
+        previewDescription: '編集中の値に合わせてリング間隔、表示の不透明度、警告色が反映されます。',
+        settingsFile: '設定ファイル',
+        pet: 'PET',
+        sectionGeneral: '一般',
+        language: '言語',
+        languageAuto: '自動',
+        languageKo: '韓国語',
+        languageEn: '英語',
+        languageJa: '日本語',
+        languageZh: '中国語',
+        sectionRingColors: 'リングの色',
+        outer5h: '外側 5h',
+        innerWeekly: '内側 週次',
+        warning: '警告',
+        caution: '注意',
+        track: 'トラック',
+        sectionReadoutColors: '使用量表示の色',
+        textColor: '文字',
+        outerBackground: '外側の背景',
+        innerBackground: '内側の背景',
+        sectionOpacity: '不透明度',
+        outer: '外側',
+        inner: '内側',
+        readoutBackground: '使用量表示の背景',
+        readoutTextOpacity: '使用量表示の文字',
+        sectionText: 'テキスト',
+        fontSize: '文字サイズ',
+        lineHeight: '行の高さ',
+        sectionHover: 'ホバー動作',
+        alwaysShowRings: 'リングを常に表示',
+        on: 'オン',
+        off: 'オフ',
+        ringGap: 'Pet-Ring 距離',
+        hoverRange: 'リング保持範囲',
+        fadeIn: 'フェードイン',
+        fadeOut: 'フェードアウト',
+        reload: '再読み込み',
+        resetDefaults: '既定値に戻す',
+        save: '保存',
+        previewOuter: '5h 残り90%<br>リセット 22:27',
+        previewInner: '週次 残り64%<br>火 15:24'
+      },
+      zh: {
+        appKicker: '本地设置界面',
+        title: 'Codex Pet 使用量圆环仪表板',
+        subtitle: '在一个界面中精细调整颜色、间距、时序和使用量提示。',
+        loading: '正在加载...',
+        ready: '已就绪',
+        saving: '正在保存...',
+        saved: '已保存。正在运行的圆环会自动更新。',
+        defaultsLoaded: '已加载默认值。保存后应用。',
+        serverUnavailable: '设置服务器不可用。',
+        launchHint: '请使用菜单栏 Dashboard 项或 bin/macos/settings.sh 打开此页面。',
+        previewLabel: '实时预览',
+        previewTitle: '圆环预览',
+        previewDescription: '编辑时会同步反映圆环间距、提示透明度和警告颜色。',
+        settingsFile: '设置文件',
+        pet: 'PET',
+        sectionGeneral: '常规',
+        language: '语言',
+        languageAuto: '自动',
+        languageKo: '韩语',
+        languageEn: '英语',
+        languageJa: '日语',
+        languageZh: '中文',
+        sectionRingColors: '圆环颜色',
+        outer5h: '外圈 5h',
+        innerWeekly: '内圈 每周',
+        warning: '警告',
+        caution: '注意',
+        track: '轨道',
+        sectionReadoutColors: '使用量提示颜色',
+        textColor: '文字',
+        outerBackground: '外圈背景',
+        innerBackground: '内圈背景',
+        sectionOpacity: '透明度',
+        outer: '外圈',
+        inner: '内圈',
+        readoutBackground: '使用量提示背景',
+        readoutTextOpacity: '使用量提示文字',
+        sectionText: '文本',
+        fontSize: '字体大小',
+        lineHeight: '行高',
+        sectionHover: '悬停行为',
+        alwaysShowRings: '始终显示圆环',
+        on: '开启',
+        off: '关闭',
+        ringGap: 'Pet-Ring 距离',
+        hoverRange: '圆环保持范围',
+        fadeIn: '淡入',
+        fadeOut: '淡出',
+        reload: '重新加载',
+        resetDefaults: '恢复默认值',
+        save: '保存',
+        previewOuter: '5h 剩余90%<br>重置 22:27',
+        previewInner: '每周 剩余64%<br>周二 15:24'
+      }
+    };
+
+    const get = (obj, path) => path.split('.').reduce((node, key) => node && node[key], obj);
+    const set = (obj, path, value) => {
+      const parts = path.split('.');
+      let node = obj;
+      for (const part of parts.slice(0, -1)) node = node[part] ||= {};
+      node[parts.at(-1)] = value;
+    };
+    const outputFor = (input) => input.closest('.field').querySelector('output');
+    const clone = (value) => JSON.parse(JSON.stringify(value));
+    const percent = (value) => `${Math.round(Number(value) * 100)}%`;
+    const supportedLanguages = ['ko', 'en', 'ja', 'zh'];
+    const resolveLanguage = (value) => {
+      const language = (value || '').toLowerCase();
+      if (language.startsWith('ko')) return 'ko';
+      if (language.startsWith('ja')) return 'ja';
+      if (language.startsWith('zh')) return 'zh';
+      return 'en';
+    };
+    const autoLanguage = () => supportedLanguages.includes(systemLanguage)
+      ? systemLanguage
+      : resolveLanguage(navigator.language || '');
+    const activeLanguage = () => {
+      const configured = settings && settings.language ? settings.language : 'auto';
+      return supportedLanguages.includes(configured) ? configured : autoLanguage();
+    };
+    const t = (key) => (translations[activeLanguage()] || translations.en)[key] || translations.en[key] || key;
+    const applyLanguage = () => {
+      const lang = activeLanguage();
+      document.documentElement.lang = lang;
+      document.title = t('title');
+      for (const element of document.querySelectorAll('[data-i18n]')) {
+        element.textContent = t(element.dataset.i18n);
+      }
+      if (statusKey) statusEl.textContent = t(statusKey);
+    };
+    const valueFor = (path) => {
+      const value = get(settings, path);
+      return value ?? get(defaults, path);
+    };
+    const formatValue = (input, value) => {
+      if (input.tagName === 'SELECT') {
+        const option = input.querySelector(`option[value="${value}"]`);
+        return option && option.dataset.i18n ? t(option.dataset.i18n) : value;
+      }
+      if (input.type === 'checkbox') return value ? t('on') : t('off');
+      if (input.type === 'range' && input.max === '1') return percent(value);
+      return `${value}${input.dataset.unit || ''}`;
+    };
+    const apiHeaders = (headers = {}) => ({
+      ...headers,
+      'X-Codex-Pet-Settings-Token': sessionToken
+    });
+    const rgba = (hex, opacity) => {
+      const value = hex.replace('#', '');
+      const r = parseInt(value.slice(0, 2), 16);
+      const g = parseInt(value.slice(2, 4), 16);
+      const b = parseInt(value.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+    };
+    const showStatus = (text) => {
+      statusKey = translations.en[text] ? text : '';
+      statusEl.dataset.state = statusKey || 'error';
+      statusEl.textContent = statusKey ? t(statusKey) : text;
+    };
+    const setCircle = (circle, ratio, offsetRatio = 0) => {
+      const radius = Number(circle.getAttribute('r'));
+      const circumference = 2 * Math.PI * radius;
+      const visible = Math.max(0.001, Math.min(1, ratio)) * circumference;
+      circle.style.strokeDasharray = `${visible} ${circumference}`;
+      circle.style.strokeDashoffset = `${-offsetRatio * circumference}`;
+    };
+
+    function bind() {
+      for (const input of inputs) {
+        const value = valueFor(input.dataset.path);
+        set(settings, input.dataset.path, value);
+        if (input.type === 'checkbox') input.checked = Boolean(value);
+        else input.value = value;
+        outputFor(input).textContent = formatValue(input, value);
+      }
+      applyLanguage();
+      for (const input of inputs) {
+        outputFor(input).textContent = formatValue(input, valueFor(input.dataset.path));
+      }
+      updatePreview();
+    }
+
+    function collect() {
+      if (!settings) return;
+      for (const input of inputs) {
+        const value = input.type === 'checkbox'
+          ? input.checked
+          : input.type === 'range'
+            ? Number(input.value)
+            : input.value;
+        set(settings, input.dataset.path, value);
+        outputFor(input).textContent = formatValue(input, value);
+      }
+      applyLanguage();
+      for (const input of inputs) {
+        outputFor(input).textContent = formatValue(input, get(settings, input.dataset.path));
+      }
+      updatePreview();
+    }
+
+    function updatePreview() {
+      if (!settings) return;
+      const outerTrack = document.getElementById('previewOuterTrack');
+      const innerTrack = document.getElementById('previewInnerTrack');
+      const outer = document.getElementById('previewOuter');
+      const inner = document.getElementById('previewInner');
+      const warning = document.getElementById('previewWarning');
+      const caution = document.getElementById('previewCaution');
+      const hoverRange = document.getElementById('previewHoverRange');
+      const tip = document.getElementById('previewTip');
+      const innerTip = document.getElementById('previewInnerTip');
+      const petSize = 78;
+      const ringGap = Number(valueFor('layout.ringGap') || 0);
+      const hoverRangeValue = Number(valueFor('behavior.hoverRange') || 0);
+      const petRadius = petSize / 2;
+      const maxPreviewRadius = 108;
+      const adjustableRadius = ringGap + hoverRangeValue;
+      const fitScale = petRadius + adjustableRadius > maxPreviewRadius
+        ? (maxPreviewRadius - petRadius) / Math.max(1, adjustableRadius)
+        : 1;
+      const outerRadius = petRadius + ringGap * fitScale;
+      const innerRadius = Math.max(26, outerRadius - 13 * fitScale);
+      const alertRadius = Math.min(maxPreviewRadius, outerRadius + 14 * fitScale);
+      const hoverRadius = petRadius + adjustableRadius * fitScale;
+      outerTrack.setAttribute('r', outerRadius);
+      innerTrack.setAttribute('r', innerRadius);
+      outer.setAttribute('r', outerRadius);
+      inner.setAttribute('r', innerRadius);
+      caution.setAttribute('r', alertRadius);
+      warning.setAttribute('r', alertRadius);
+      hoverRange.setAttribute('r', hoverRadius);
+      hoverRange.style.opacity = hoverRangeValue > 0 ? '1' : '0';
+      outerTrack.style.stroke = rgba(settings.colors.track, settings.opacity.track);
+      outerTrack.style.strokeWidth = '8px';
+      innerTrack.style.stroke = rgba(settings.colors.track, settings.opacity.track);
+      innerTrack.style.strokeWidth = '6px';
+      outer.style.stroke = rgba(settings.colors.primary, settings.opacity.primary);
+      outer.style.strokeWidth = '7px';
+      inner.style.stroke = rgba(settings.colors.secondary, settings.opacity.secondary);
+      inner.style.strokeWidth = '5px';
+      caution.style.stroke = rgba(settings.colors.caution, settings.opacity.warning);
+      caution.style.strokeWidth = '4px';
+      warning.style.stroke = rgba(settings.colors.warning, settings.opacity.warning);
+      warning.style.strokeWidth = '4px';
+      setCircle(outerTrack, 1);
+      setCircle(innerTrack, 1);
+      setCircle(outer, 0.74);
+      setCircle(inner, 0.58);
+      setCircle(caution, 0.08, 0.67);
+      setCircle(warning, 0.08, 0.8);
+      tip.style.color = rgba(settings.colors.readoutText, settings.opacity.readoutText);
+      tip.style.background = rgba(settings.colors.outerReadoutBackground, settings.opacity.readout);
+      tip.style.fontSize = `${settings.text.fontSize}px`;
+      tip.style.lineHeight = `${settings.text.lineHeight}px`;
+      tip.innerHTML = t('previewOuter');
+      innerTip.style.color = rgba(settings.colors.readoutText, settings.opacity.readoutText);
+      innerTip.style.background = rgba(settings.colors.innerReadoutBackground, settings.opacity.readout);
+      innerTip.style.fontSize = `${settings.text.fontSize}px`;
+      innerTip.style.lineHeight = `${settings.text.lineHeight}px`;
+      innerTip.innerHTML = t('previewInner');
+      const fadeMs = Math.max(Number(valueFor('behavior.fadeInMs') || 0), Number(valueFor('behavior.fadeOutMs') || 0));
+      outerTrack.style.transition = `r ${fadeMs}ms ease, stroke ${fadeMs}ms ease`;
+      innerTrack.style.transition = `r ${fadeMs}ms ease, stroke ${fadeMs}ms ease`;
+      outer.style.transitionDuration = `${fadeMs}ms`;
+      inner.style.transitionDuration = `${fadeMs}ms`;
+      hoverRange.style.transitionDuration = `${fadeMs}ms`;
+      tip.style.transition = `opacity ${fadeMs}ms ease`;
+      innerTip.style.transition = `opacity ${fadeMs}ms ease`;
+    }
+
+    async function load() {
+      showStatus('loading');
+      const [settingsResponse, defaultsResponse] = await Promise.all([
+        fetch('/api/settings', { headers: apiHeaders() }),
+        fetch('/api/defaults', { headers: apiHeaders() })
+      ]);
+      if (!settingsResponse.ok) throw new Error(await settingsResponse.text());
+      if (!defaultsResponse.ok) throw new Error(await defaultsResponse.text());
+      const payload = await settingsResponse.json();
+      defaults = await defaultsResponse.json();
+      settings = payload.settings;
+      systemLanguage = payload.systemLanguage || '';
+      pathEl.textContent = payload.settingsPath;
+      bind();
+      showStatus('ready');
+    }
+
+    async function save() {
+      collect();
+      showStatus('saving');
+      const response = await fetch('/api/settings', {
+        method: 'POST',
+        headers: apiHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(settings, null, 2)
+      });
+      if (!response.ok) throw new Error(await response.text());
+      const payload = await response.json();
+      settings = payload.settings;
+      systemLanguage = payload.systemLanguage || systemLanguage;
+      bind();
+      showStatus('saved');
+    }
+
+    for (const input of inputs) {
+      input.addEventListener('input', collect);
+      input.addEventListener('change', collect);
+    }
+    document.getElementById('save').addEventListener('click', () => save().catch((error) => showStatus(error.message)));
+    document.getElementById('reload').addEventListener('click', () => load().catch((error) => showStatus(error.message)));
+    document.getElementById('reset').addEventListener('click', () => {
+      settings = clone(defaults);
+      bind();
+      showStatus('defaultsLoaded');
+    });
+
+    load().catch((error) => {
+      showStatus('serverUnavailable');
+      pathEl.textContent = `${error.message}. ${t('launchHint')}`;
+    });
+  </script>
+</body>
+</html>
